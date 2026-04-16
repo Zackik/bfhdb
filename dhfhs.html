@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bùi Ngọc Thanh - Interview Mastery</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/theme/dracula.min.css">
+    <style>
+        :root { --primary: #3b82f6; --success: #22c55e; --danger: #ef4444; --warning: #f59e0b; --bg: #0f172a; --card: #1e293b; --text: #f8fafc; }
+        body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); margin: 0; display: flex; height: 100vh; overflow: hidden; }
+        
+        /* Sidebar */
+        .sidebar { width: 320px; background: var(--card); border-right: 1px solid #334155; display: flex; flex-direction: column; }
+        .sidebar-header { padding: 25px; border-bottom: 1px solid #334155; }
+        .sidebar-header h2 { margin: 0; font-size: 1.2rem; color: var(--primary); }
+        .nav-group { padding: 15px; overflow-y: auto; flex-grow: 1; }
+        .nav-item { padding: 12px 15px; margin-bottom: 8px; cursor: pointer; border-radius: 8px; transition: 0.2s; border-left: 3px solid transparent; background: #1e293b; }
+        .nav-item:hover { background: #334155; transform: translateX(5px); }
+        .nav-item.active { background: #334155; border-left-color: var(--primary); color: var(--primary); }
+        .section-title { font-size: 0.75rem; color: #94a3b8; text-transform: uppercase; margin: 15px 0 10px 10px; letter-spacing: 1px; }
+
+        /* Main Content */
+        .main { flex-grow: 1; display: flex; flex-direction: column; overflow: hidden; }
+        .content-header { padding: 15px 25px; background: #1e293b; border-bottom: 1px solid #334155; display: flex; justify-content: space-between; align-items: center; }
+        
+        .editor-layout { display: flex; flex: 1; overflow: hidden; }
+        .problem-desc { width: 40%; padding: 25px; overflow-y: auto; border-right: 1px solid #334155; line-height: 1.6; }
+        .editor-section { width: 60%; display: flex; flex-direction: column; background: #282a36; }
+
+        /* CodeMirror Custom */
+        .CodeMirror { flex: 1; font-size: 15px; }
+
+        /* Controls */
+        .action-bar { padding: 12px 20px; background: #1e293b; display: flex; gap: 12px; border-top: 1px solid #334155; }
+        button { padding: 10px 18px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; display: flex; align-items: center; gap: 8px; transition: 0.2s; }
+        .btn-run { background: var(--success); color: white; }
+        .btn-hint { background: var(--warning); color: white; }
+        .btn-solve { background: var(--primary); color: white; }
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+
+        /* Terminal/Result */
+        .terminal { height: 200px; background: #000; color: #00ff00; padding: 15px; font-family: 'Fira Code', monospace; overflow-y: auto; font-size: 13px; border-top: 2px solid #334155; }
+        
+        /* Modal Lời giải */
+        .modal { display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.8); }
+        .modal-content { background: var(--card); margin: 5% auto; padding: 30px; border-radius: 12px; width: 60%; max-height: 80vh; overflow-y: auto; border: 1px solid var(--primary); }
+        .close { color: #aaa; float: right; font-size: 28px; font-weight: bold; cursor: pointer; }
+
+        /* Quiz Container */
+        #quiz-container { display: none; padding: 40px; overflow-y: auto; }
+        .quiz-card { background: var(--card); padding: 25px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #334155; }
+        .option { padding: 12px; margin: 8px 0; background: #334155; border-radius: 6px; cursor: pointer; transition: 0.2s; }
+        .option:hover { background: #475569; }
+        .option.correct { background: var(--success) !important; color: white; }
+        .option.wrong { background: var(--danger) !important; color: white; }
+
+        .tag { background: #334155; padding: 3px 8px; border-radius: 4px; font-size: 0.7rem; margin-right: 5px; color: var(--primary); }
+
+
+
+
+
+#quiz-content {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 20px;
+}
+
+.quiz-card {
+    background: var(--card);
+    border: 1px solid #334155;
+    transition: transform 0.2s, border-color 0.2s;
+}
+
+.quiz-card:hover {
+    border-color: var(--primary);
+    transform: translateY(-5px);
+}
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <div class="sidebar-header">
+        <h2>🚀 BTEC Interview Prep</h2>
+        <small>Candidate: <b>Bùi Ngọc Thanh</b></small>
+    </div>
+    <div class="nav-group">
+        <div class="section-title">Coding Labs</div>
+        <div class="nav-item active" onclick="switchTab('coding', 'longest')">1. Longest Word</div>
+        <div class="nav-item" onclick="switchTab('coding', 'factorial')">2. Factorial Calc</div>
+        <div class="nav-item" onclick="switchTab('coding', 'mutation')">3. String Mutation</div>
+        <div class="nav-item" onclick="switchTab('coding', 'chunk')">4. Array Chunking</div>
+        <div class="nav-item" onclick="switchTab('coding', 'profile')">5. Profile Lookup</div>
+        <div class="nav-item" onclick="switchTab('coding', 'repeat')">6. Repeat String</div>
+        <div class="nav-item" onclick="switchTab('coding', 'missing')">7. Missing Letter</div>
+        <div class="nav-item" onclick="switchTab('coding', 'books')">8. Book Management</div>
+        <div class="nav-item" onclick="switchTab('coding', 'getIndexToIns')">9. Index to Insert</div>
+        <div class="nav-item" onclick="switchTab('coding', 'diffArray')">10. Diff Two Arrays</div>
+        <div class="nav-item" onclick="switchTab('coding', 'destroyer')">11. Seek and Destroy</div>
+        <div class="nav-item" onclick="switchTab('coding', 'whatIsInAName')">12. Wherefore art thou</div>
+        <div class="nav-item" onclick="switchTab('coding', 'sumPrimes')">13. Sum All Primes</div>
+        <div class="nav-item" onclick="switchTab('coding', 'smallestCommons')">14. Smallest Commons</div>
+        <div class="nav-item" onclick="switchTab('coding', 'steamrollArray')">15. Steamroll Array</div>
+        <div class="nav-item" onclick="switchTab('coding', 'truthCheck')">16. Everything Be True</div>
+        <div class="nav-item" onclick="switchTab('coding', 'backgroundChanger')">17. Random Background</div>
+        <div class="nav-item" onclick="switchTab('coding', 'spamFilter')">18. Spam Filter</div>
+        <div class="nav-item" onclick="switchTab('coding', 'reactProfiles')">19. React Component Mapping</div>
+        <div class="nav-item" onclick="switchTab('coding', 'reactMoodBoard')">20. React Mood Board</div>
+        <div class="section-title">Theory & Quiz</div>
+        <div class="nav-item" onclick="switchTab('quiz')">📝 Iteration Quiz (200 Qs)</div>
+    </div>
+</div>
+
+<div class="main">
+    <div class="content-header">
+        <h3 id="current-title">Longest Word Length</h3>
+        <div id="status-tag"><span class="tag">JavaScript</span><span class="tag">Basic</span></div>
+    </div>
+
+    <div id="coding-section" class="editor-layout">
+        <div class="problem-desc" id="problem-desc">
+            </div>
+        <div class="editor-section">
+            <textarea id="code-editor"></textarea>
+            <div class="action-bar">
+                <button class="btn-run" onclick="runTests()">▶ Chạy Code</button>
+                <button class="btn-hint" onclick="showHint()">💡 Gợi ý</button>
+                <button class="btn-solve" onclick="openModal()">🔓 Xem Lời Giải</button>
+            </div>
+            <div class="terminal" id="terminal">
+                > Chào Thanh! Chọn bài tập và bắt đầu code nhé...
+            </div>
+        </div>
+    </div>
+
+    <div id="quiz-container">
+        <h2>Kiểm tra lý thuyết Iteration & Loop</h2>
+        <p>Chọn đáp án đúng nhất. Kết quả sẽ hiển thị ngay lập tức.</p>
+        <div id="quiz-content"></div>
+    </div>
+</div>
+
+<div id="solveModal" class="modal">
+    <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h2 id="modal-title">Lời giải chi tiết</h2>
+        <div id="modal-body">
+            <h3>✅ Code mẫu:</h3>
+            <pre id="modal-code" style="background:#282a36; padding:15px; border-radius:8px; color:#50fa7b"></pre>
+            <h3>🧠 Giải thích từng bước:</h3>
+            <div id="modal-explain"></div>
+            <h3 style="color:var(--warning)">🔥 Tip Phỏng vấn:</h3>
+            <p id="modal-interview"></p>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/codemirror.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.13/mode/javascript/javascript.min.js"></script>
+
+<script>
+// --- CƠ SỞ DỮ LIỆU ---
+const contactsData = `let contacts = [
+  { firstName: "Akira", lastName: "Laine", number: "0543236543", likes: ["Pizza", "Coding", "Brownie Points"] },
+  { firstName: "Harry", lastName: "Potter", number: "0994372684", likes: ["Hogwarts", "Magic", "Hagrid"] },
+  { firstName: "Sherlock", lastName: "Holmes", number: "0487345643", likes: ["Intriguing Cases", "Violin"] },
+  { firstName: "Kristian", lastName: "Vos", number: "unknown", likes: ["JavaScript", "Gaming", "Foxes"] }
+];\n\n`;
+
+const labs = {
+    longest: {
+        title: "Find the Longest Word",
+        desc: "Trả về độ dài của từ dài nhất trong câu.<br><br><b>Ví dụ:</b> 'The quick brown fox' -> 5",
+        starter: "function findLongestWordLength(str) {\n  // Viết code tại đây\n  return 0;\n}",
+        answer: "function findLongestWordLength(str) {\n  let words = str.split(' ');\n  let maxLength = 0;\n  for(let i = 0; i < words.length; i++) {\n    if(words[i].length > maxLength) maxLength = words[i].length;\n  }\n  return maxLength;\n}",
+        hint: "Thử tách chuỗi thành mảng bằng cách dùng .split(' ')",
+        explain: "1. Tách chuỗi thành mảng từ.<br>2. Tạo biến đếm maxLength.<br>3. Duyệt mảng, nếu từ nào dài hơn maxLength thì cập nhật.",
+        interview: "Nhà tuyển dụng thường hỏi: 'Có cách nào ngắn hơn không?'. Bạn hãy trả lời về <code>Math.max(...str.split(' ').map(s => s.length))</code>.",
+        tests: [{ in: "The quick brown fox jumped over the lazy dog", exp: 6 }, { in: "Google do a barrel roll", exp: 6 }],
+        funcName: "findLongestWordLength"
+    },
+    factorial: {
+        title: "Factorial Calculator",
+        desc: "Tính giai thừa của một số nguyên.<br><br><b>Ví dụ:</b> 5! = 120",
+        starter: "function factorialCalculator(num) {\n  let result = 1;\n  // Dùng vòng lặp for hoặc while\n  return result;\n}",
+        answer: "function factorialCalculator(num) {\n  let result = 1;\n  for(let i = 1; i <= num; i++) {\n    result *= i;\n  }\n  return result;\n}",
+        hint: "Nhân biến result với từng số từ 1 đến num.",
+        explain: "Sử dụng vòng lặp tích lũy.",
+        interview: "Hỏi về Đệ quy (Recursion): 'Bạn có thể viết hàm này bằng đệ quy không?'. Trả lời: <code>return n <= 1 ? 1 : n * factorial(n-1)</code>.",
+        tests: [{ in: 5, exp: 120 }, { in: 7, exp: 5040 }],
+        funcName: "factorialCalculator"
+    },
+    mutation: {
+        title: "String Mutation",
+        desc: "Trả về true nếu chuỗi 1 chứa tất cả ký tự chuỗi 2 (không phân biệt hoa thường).",
+        starter: "function mutation(arr) {\n  return false;\n}",
+        answer: "function mutation(arr) {\n  let target = arr[0].toLowerCase();\n  let test = arr[1].toLowerCase();\n  for (let i = 0; i < test.length; i++) {\n    if (target.indexOf(test[i]) < 0) return false;\n  }\n  return true;\n}",
+        hint: "Dùng toLowerCase() cho cả hai chuỗi trước khi so sánh.",
+        explain: "Duyệt qua từng ký tự của chuỗi thứ hai và kiểm tra sự tồn tại trong chuỗi thứ nhất bằng indexOf.",
+        interview: "Đây là bài toán cơ bản về xử lý chuỗi và Validation dữ liệu đầu vào trong Security.",
+        tests: [{ in: ["hello", "Hello"], exp: true }, { in: ["hello", "hey"], exp: false }],
+        funcName: "mutation"
+    },
+    profile: {
+        title: "Profile Lookup",
+        desc: "Tìm thuộc tính của một người trong danh bạ.",
+        starter: contactsData + "function lookUpProfile(name, prop) {\n  // Viết code xử lý danh sách contacts\n}",
+        answer: "function lookUpProfile(name, prop) {\n  for (let i = 0; i < contacts.length; i++) {\n    if (contacts[i].firstName === name) {\n      return contacts[i][prop] || 'No such property';\n    }\n  }\n  return 'No such contact';\n}",
+        hint: "Dùng vòng lặp for lặp qua mảng contacts và kiểm tra firstName.",
+        explain: "Kiểm tra tên trước, sau đó kiểm tra thuộc tính bằng cách truy cập trực tiếp hoặc hasOwnProperty.",
+        interview: "Phỏng vấn thường hỏi về cách xử lý khi prop là null hoặc undefined.",
+        tests: [{ in: ["Kristian", "lastName"], exp: "Vos" }, { in: ["Akira", "address"], exp: "No such property" }],
+        funcName: "lookUpProfile"
+    },
+    books: {
+    title: "Book Filter & Sort",
+    desc: "Lọc danh sách các cuốn sách xuất bản trước năm 1950 và sắp xếp chúng theo năm tăng dần.<br><br><b>Input:</b> Mảng đối tượng books.<br><b>Output:</b> Mảng đã lọc và sắp xếp.",
+    starter: "const books = [\n  { title: 'Atomic Habits', releaseYear: 2018 },\n  { title: 'The Intelligent Investor', releaseYear: 1949 },\n  { title: 'Think and Grow Rich', releaseYear: 1937 }\n];\n\nfunction filterAndSortBooks(arr) {\n  // Viết code của bạn ở đây\n}",
+    answer: "function filterAndSortBooks(arr) {\n  return arr\n    .filter(book => book.releaseYear <= 1950)\n    .sort((a, b) => a.releaseYear - b.releaseYear);\n}",
+    hint: "Sử dụng .filter() để lọc năm và .sort((a, b) => a - b) để sắp xếp số.",
+    explain: "1. .filter() tạo ra mảng mới chỉ chứa các phần tử thỏa mãn điều kiện (năm <= 1950).<br>2. .sort() so sánh hai đối tượng: nếu a.releaseYear - b.releaseYear < 0, a sẽ đứng trước b.",
+    interview: "Câu hỏi: Tại sao sort() trong JS lại thay đổi mảng gốc? Trả lời: Vì sort() là 'in-place algorithm' để tiết kiệm bộ nhớ, nhưng trong thực tế người ta thường copy mảng (ví dụ dùng spread operator [...arr]) trước khi sort để đảm bảo Immutability.",
+    tests: [{ 
+        in: [
+            { title: "A", releaseYear: 2000 },
+            { title: "B", releaseYear: 1940 },
+            { title: "C", releaseYear: 1930 }
+        ], 
+        exp: [
+            { title: "C", releaseYear: 1930 },
+            { title: "B", releaseYear: 1940 }
+        ] 
+    }],
+    funcName: "filterAndSortBooks"
+    },
+    getIndexToIns: {
+    title: "Where do I Belong?",
+    desc: "Tìm vị trí (index) thấp nhất mà một số <code>num</code> nên được chèn vào mảng sau khi mảng đó đã được sắp xếp tăng dần.<br><br><b>Ví dụ:</b> <code>getIndexToIns([10, 20, 30], 25)</code> sẽ trả về <b>2</b> vì 25 lớn hơn 20 nhưng nhỏ hơn 30.",
+    starter: "function getIndexToIns(arr, num) {\n  // Viết code xử lý tại đây\n  return 0;\n}",
+    answer: "function getIndexToIns(arr, num) {\n  // 1. Sắp xếp mảng tăng dần\n  const sorted = [...arr].sort((a, b) => a - b);\n\n  // 2. Tìm index đầu tiên mà num <= giá trị trong mảng\n  const index = sorted.findIndex((value) => num <= value);\n\n  // 3. Nếu không tìm thấy, nghĩa là num lớn nhất, chèn vào cuối\n  return index === -1 ? sorted.length : index;\n}",
+    hint: "Hãy nhớ dùng spread operator <code>[...arr]</code> để không làm hỏng mảng gốc trước khi sort nhé!",
+    explain: "1. <b>Sort:</b> Sắp xếp mảng để biết thứ tự.<br>2. <b>FindIndex:</b> Duyệt qua mảng, dừng lại ngay khi thấy một số lớn hơn hoặc bằng num.<br>3. <b>Logic biên:</b> Nếu không số nào thỏa mãn, num là số lớn nhất -> trả về độ dài mảng.",
+    interview: "Câu hỏi: Tại sao không dùng vòng lặp for cho nhanh? \nTrả lời: Dùng findIndex giúp code mang tính 'Declarative' (mô tả mục tiêu), dễ đọc và hiện đại hơn. Tuy nhiên, nếu mảng cực lớn, một vòng lặp for đơn giản có thể tối ưu hiệu năng hơn một chút.",
+    tests: [
+        { in: [[10, 20, 30, 40, 50], 35], exp: 3 },
+        { in: [[10, 20, 30, 40, 50], 30], exp: 2 },
+        { in: [[5, 3, 20, 3], 5], exp: 2 },
+        { in: [[], 1], exp: 0 }
+    ],
+    funcName: "getIndexToIns"
+    },
+    diffArray: {
+    title: "Diff Two Arrays",
+    desc: "So sánh hai mảng và trả về một mảng mới chứa các phần tử chỉ xuất hiện trong một mảng, không xuất hiện trong mảng kia (Symmetric Difference).<br><br><b>Ví dụ:</b> <code>[1, 2, 3], [1, 2, 3, 4, 5]</code> -> <code>[4, 5]</code>",
+    starter: "function diffArray(arr1, arr2) {\n  const result = [];\n  // Viết logic tìm phần tử khác biệt tại đây\n  return result;\n}",
+    answer: "function diffArray(arr1, arr2) {\n  const onlyInArr1 = arr1.filter(item => !arr2.includes(item));\n  const onlyInArr2 = arr2.filter(item => !arr1.includes(item));\n\n  return [].concat(onlyInArr1, onlyInArr2);\n}",
+    hint: "Hãy dùng .filter() để lọc ra những phần tử của mảng này mà không nằm trong mảng kia bằng .includes().",
+    explain: "1. <b>onlyInArr1:</b> Lọc các phần tử của arr1 mà KHÔNG có trong arr2.<br>2. <b>onlyInArr2:</b> Lọc các phần tử của arr2 mà KHÔNG có trong arr1.<br>3. <b>concat:</b> Gộp hai danh sách kết quả lại để có tập hợp các phần tử khác biệt.",
+    interview: "Câu hỏi: Độ phức tạp của thuật toán này là gì? \nTrả lời: Là O(n * m) vì lồng filter và includes. Nếu mảng rất lớn, hãy dùng <b>Set</b> để chuyển độ phức tạp về O(n + m).",
+    tests: [
+        { in: [[1, 2, 3, 5], [1, 2, 3, 4, 5]], exp: [4] },
+        { in: [["diorite", "andesite", "grass"], ["diorite", "andesite", "vitrified"]], exp: ["grass", "vitrified"] },
+        { in: [[1, "calf", 3, "piglet"], [1, "calf", 3, 4]], exp: ["piglet", 4] }
+    ],
+    funcName: "diffArray"
+    },
+    destroyer: {
+    title: "Seek and Destroy",
+    desc: "Bạn sẽ được cung cấp một mảng ban đầu (đối số đầu tiên), sau đó là một hoặc nhiều đối số khác. Hãy xóa tất cả các phần tử khỏi mảng ban đầu có cùng giá trị với các đối số này.<br><br><b>Ví dụ:</b> <code>destroyer([1, 2, 3, 1, 2, 3], 2, 3)</code> -> <code>[1, 1]</code>",
+    starter: "function destroyer(arr, ...valuesToRemove) {\n  // Viết code xử lý tại đây\n  return [];\n}",
+    answer: "function destroyer(arr, ...valuesToRemove) {\n  return arr.filter(item => !valuesToRemove.includes(item));\n}",
+    hint: "Sử dụng Rest Parameter <code>...valuesToRemove</code> để thu thập tất cả các đối số còn lại thành một mảng.",
+    explain: "1. <b>Rest Parameter:</b> Cú pháp <code>...valuesToRemove</code> giúp chúng ta lấy tất cả đối số sau mảng đầu tiên và gộp chúng vào một mảng.<br>2. <b>Filter & Includes:</b> Duyệt qua mảng gốc, chỉ giữ lại những phần tử KHÔNG nằm trong danh sách cần xóa.",
+    interview: "Câu hỏi: Trước ES6, khi chưa có Rest Parameter, bạn làm thế nào? \nTrả lời: Em sẽ sử dụng đối tượng <code>arguments</code> và chuyển đổi nó thành mảng bằng <code>Array.from(arguments)</code> hoặc <code>[].slice.call(arguments)</code>.",
+    tests: [
+        { in: [[1, 2, 3, 1, 2, 3], 2, 3], exp: [1, 1] },
+        { in: [[1, 2, 3, 5, 1, 2, 3], 2, 3], exp: [1, 5, 1] },
+        { in: [[3, 5, 1, 2, 2], 2, 3, 5], exp: [1] },
+        { in: [["tree", "hamburger", 53], "tree", 53], exp: ["hamburger"] }
+    ],
+    funcName: "destroyer"
+    },
+    whatIsInAName: {
+    title: "Wherefore art thou",
+    desc: "Xây dựng hàm duyệt qua một mảng đối tượng (collection) và trả về mảng chứa các đối tượng có tất cả các cặp thuộc tính và giá trị tương ứng có trong đối tượng nguồn (source).<br><br><b>Ví dụ:</b> <code>[{ a: 1, b: 2 }, { a: 1 }], { a: 1 }</code> -> <code>[{ a: 1, b: 2 }, { a: 1 }]</code>",
+    starter: "function whatIsInAName(collection, source) {\n  // Viết logic lọc đối tượng tại đây\n  return [];\n}",
+    answer: "function whatIsInAName(collection, source) {\n  const sourceKeys = Object.keys(source);\n\n  return collection.filter(obj => {\n    return sourceKeys.every(key => {\n      return obj.hasOwnProperty(key) && obj[key] === source[key];\n    });\n  });\n}",
+    hint: "Dùng <code>Object.keys()</code> để lấy danh sách các khóa từ source, sau đó dùng <code>.every()</code> để kiểm tra từng khóa đó trong các object của collection.",
+    explain: "1. <b>Object.keys:</b> Lấy ra mảng các thuộc tính cần kiểm tra từ source.<br>2. <b>.filter():</b> Duyệt qua từng đối tượng trong danh sách chính.<br>3. <b>.every():</b> Đảm bảo RẰNG TẤT CẢ các cặp key-value trong source đều phải khớp với đối tượng hiện tại thì mới giữ lại.",
+    interview: "Câu hỏi: Tại sao dùng .every() thay vì .some()? \nTrả lời: Vì đề bài yêu cầu đối tượng phải khớp VỚI TẤT CẢ các thuộc tính trong source. .every() trả về true chỉ khi tất cả điều kiện đều đúng.",
+    tests: [
+        { 
+            in: [[{ first: "Romeo", last: "Montague" }, { first: "Mercutio", last: null }, { first: "Tybalt", last: "Capulet" }], { last: "Capulet" }], 
+            exp: [{ first: "Tybalt", last: "Capulet" }] 
+        },
+        { 
+            in: [[{ "apple": 1, "bat": 2 }, { "apple": 1 }, { "apple": 1, "bat": 2, "cookie": 2 }], { "apple": 1, "cookie": 2 }], 
+            exp: [{ "apple": 1, "bat": 2, "cookie": 2 }] 
+        }
+    ],
+    funcName: "whatIsInAName"
+    },
+    sumPrimes: {
+    title: "Sum All Primes",
+    desc: "Tính tổng tất cả các số nguyên tố nhỏ hơn hoặc bằng số <code>num</code> cho trước.<br><br><b>Ví dụ:</b> <code>sumPrimes(10)</code> -> 17 (2 + 3 + 5 + 7)",
+    starter: "function sumPrimes(num) {\n  // Viết logic tính tổng số nguyên tố tại đây\n  return 0;\n}",
+    answer: "function sumPrimes(num) {\n  // Hàm kiểm tra số nguyên tố\n  function isPrime(n) {\n    if (n < 2) return false;\n    for (let i = 2; i <= Math.sqrt(n); i++) {\n      if (n % i === 0) return false;\n    }\n    return true;\n  }\n\n  let sum = 0;\n  for (let i = 2; i <= num; i++) {\n    if (isPrime(i)) sum += i;\n  }\n  return sum;\n}",
+    hint: "Số nguyên tố là số chỉ chia hết cho 1 và chính nó. Hãy dùng vòng lặp từ 2 đến căn bậc hai của n để kiểm tra.",
+    explain: "1. <b>isPrime helper:</b> Kiểm tra một số có phải số nguyên tố không. Tối ưu bằng cách chỉ chạy vòng lặp đến <code>Math.sqrt(n)</code>.<br>2. <b>Vòng lặp chính:</b> Duyệt từ 2 đến num, nếu là số nguyên tố thì cộng vào biến sum.",
+    interview: "Câu hỏi: Tại sao lại chạy vòng lặp đến Math.sqrt(n)? \nTrả lời: Vì nếu n có ước số lớn hơn căn bậc hai của nó, thì chắc chắn nó phải có một ước số khác nhỏ hơn căn bậc hai đó. Việc này giúp giảm số lần lặp từ n xuống còn √n, cực kỳ hiệu quả về hiệu năng.",
+    tests: [
+        { in: 10, exp: 17 },
+        { in: 977, exp: 73156 }
+    ],
+    funcName: "sumPrimes"
+    },
+    smallestCommons: {
+    title: "Smallest Common Multiple",
+    desc: "Tìm Bội chung nhỏ nhất (BCNN) của tất cả các số trong một khoảng cho trước (bao gồm cả hai số đầu và cuối).<br><br><b>Ví dụ:</b> <code>smallestCommons([1, 5])</code> phải tìm BCNN của 1, 2, 3, 4, 5. Kết quả là <b>60</b>.",
+    starter: "function smallestCommons(arr) {\n  // Viết logic tại đây\n  return 1;\n}",
+    answer: "function smallestCommons(arr) {\n  const [min, max] = arr.sort((a, b) => a - b);\n\n  function gcd(a, b) {\n    return b === 0 ? a : gcd(b, a % b);\n  }\n\n  function lcm(a, b) {\n    return (a * b) / gcd(a, b);\n  }\n\n  let result = min;\n  for (let i = min + 1; i <= max; i++) {\n    result = lcm(result, i);\n  }\n  return result;\n}",
+    hint: "Sử dụng công thức: <code>BCNN(a, b) = (a * b) / UCLN(a, b)</code>. Dùng đệ quy để tìm UCLN (GCD).",
+    explain: "1. <b>Sắp xếp:</b> Xác định khoảng min và max.<br>2. <b>GCD (UCLN):</b> Dùng thuật toán Euclid để tìm ước chung lớn nhất nhanh nhất.<br>3. <b>LCM (BCNN):</b> Tính BCNN của hai số dựa trên UCLN.<br>4. <b>Vòng lặp:</b> Tính tích lũy BCNN từ số đầu tiên đến số cuối cùng trong khoảng.",
+    interview: "Câu hỏi: Thuật toán Euclid có lợi ích gì so với việc tìm ước bằng vòng lặp? \nTrả lời: Nó có độ phức tạp logarit O(log(min(a, b))), nhanh hơn hàng nghìn lần so với vòng lặp O(n) khi xử lý số lớn.",
+    tests: [
+        { in: [[1, 5]], exp: 60 },
+        { in: [[5, 1]], exp: 60 },
+        { in: [[2, 10]], exp: 2520 },
+        { in: [[23, 18]], exp: 6056820 }
+    ],
+    funcName: "smallestCommons"
+    },
+    steamrollArray: {
+    title: "Steamroller (Array Flatten)",
+    desc: "Làm phẳng một mảng đa cấp. Bạn phải xử lý các mức độ lồng nhau khác nhau.<br><br><b>Ví dụ:</b> <code>[1, [2], [3, [[4]]]]</code> -> <code>[1, 2, 3, 4]</code>",
+    starter: "function steamrollArray(arr) {\n  // Viết logic đệ quy tại đây\n  return [];\n}",
+    answer: "function steamrollArray(arr) {\n  const result = [];\n\n  function flatten(input) {\n    for (let item of input) {\n      if (Array.isArray(item)) {\n        flatten(item); // Gọi lại chính nó nếu là mảng\n      } else {\n        result.push(item); // Đẩy vào kết quả nếu là giá trị thường\n      }\n    }\n  }\n\n  flatten(arr);\n  return result;\n}",
+    hint: "Sử dụng <code>Array.isArray()</code> để kiểm tra xem một phần tử có phải là mảng hay không. Nếu đúng, hãy dùng đệ quy.",
+    explain: "1. <b>Hàm Helper:</b> Tạo hàm <code>flatten</code> để duyệt qua từng phần tử.<br>2. <b>Đệ quy:</b> Nếu gặp một mảng con, hàm tự gọi lại chính nó để đi sâu vào bên trong.<br>3. <b>Base Case:</b> Nếu là giá trị đơn thuần, đẩy nó vào mảng kết quả cuối cùng.",
+    interview: "Câu hỏi: Có cách nào làm phẳng mảng mà không dùng đệ quy không? \nTrả lời: Có thể dùng phương thức <code>.flat(Infinity)</code> trong ES6 hoặc dùng vòng lặp <code>while</code> kết hợp với <code>some</code> và spread operator. Tuy nhiên, tự viết đệ quy giúp kiểm soát logic tốt hơn ở các phiên bản cũ.",
+    tests: [
+        { in: [[1, [2], [3, [[4]]]]], exp: [1, 2, 3, 4] },
+        { in: [[["a"], [["b"]]]], exp: ["a", "b"] },
+        { in: [[1, [], [3, [[4]]]]], exp: [1, 3, 4] },
+        { in: [[1, {}, [3, [[4]]]]], exp: [1, {}, 3, 4] }
+    ],
+    funcName: "steamrollArray"
+    },
+    truthCheck: {
+    title: "Everything Be True",
+    desc: "Kiểm tra xem thuộc tính (predicate) <code>pre</code> có giá trị 'truthy' trên tất cả các phần tử của một tập hợp hay không.<br><br><b>Ví dụ:</b> <code>truthCheck([{user: 'T', pass: 1}], 'pass')</code> -> <b>true</b>",
+    starter: "function truthCheck(collection, pre) {\n  // Viết logic kiểm tra tại đây\n  return false;\n}",
+    answer: "function truthCheck(collection, pre) {\n  // Sử dụng .every() để đảm bảo tất cả đối tượng đều thỏa mãn\n  return collection.every(obj => obj[pre]);\n}",
+    hint: "Trong JavaScript, một giá trị là 'falsy' nếu nó là: false, 0, '', null, undefined, hoặc NaN. Mọi thứ khác là 'truthy'.",
+    explain: "1. <b>.every():</b> Phương thức này sẽ trả về <code>true</code> nếu hàm callback trả về giá trị truthy cho mọi phần tử.<br>2. <b>obj[pre]:</b> Truy cập thuộc tính động. Nếu giá trị của thuộc tính đó là truthy, nó sẽ vượt qua bài kiểm tra.",
+    interview: "Câu hỏi: Những giá trị nào được coi là Falsy trong JavaScript? \nTrả lời: Có 6 giá trị: false, 0 (bao gồm cả -0 và 0n), \"\" (chuỗi rỗng), null, undefined, và NaN.",
+    tests: [
+        { in: [[{name: "Quincy", role: "Founder", isBot: false}, {name: "FreeCodeCamp", role: "", isBot: false}], "name"], exp: true },
+        { in: [[{name: "Quincy", role: "Founder", isBot: false}, {name: "FreeCodeCamp", role: "", isBot: false}], "isBot"], exp: false },
+        { in: [[{name: "Quincy", role: "Founder", isBot: false}, {name: "FreeCodeCamp", role: "", isBot: false}], "role"], exp: false }
+    ],
+    funcName: "truthCheck"
+    },
+    backgroundChanger: {
+    title: "Random Dark Background",
+    desc: "Xây dựng trình thay đổi màu nền ngẫu nhiên từ danh sách các màu tối. Hiển thị mã Hex của màu hiện tại lên màn hình.<br><br><b>Kỹ năng:</b> Math.random(), Style Manipulation, Event Listeners.",
+    starter: "const darkColorsArr = ['#2C3E50', '#34495E', ...];\nfunction changeBackgroundColor() {\n  // Viết logic chọn màu ngẫu nhiên và cập nhật CSS tại đây\n}",
+    answer: "function changeBackgroundColor() {\n  const color = darkColorsArr[Math.floor(Math.random() * darkColorsArr.length)];\n  document.body.style.backgroundColor = color;\n  bgHexCodeSpanElement.textContent = color;\n}\n\nbtn.addEventListener('click', changeBackgroundColor);",
+    hint: "Sử dụng <code>Math.floor(Math.random() * array.length)</code> để lấy một chỉ số (index) ngẫu nhiên trong mảng.",
+    explain: "1. <b>Math.random():</b> Tạo ra một số thập phân ngẫu nhiên từ 0 đến sát 1.<br>2. <b>Array Indexing:</b> Nhân với độ dài mảng và làm tròn xuống giúp ta có index hợp lệ.<br>3. <b>Body Styling:</b> Truy cập trực tiếp vào <code>document.body.style</code> để thay đổi giao diện toàn trang.",
+    interview: "Câu hỏi: Tại sao lại dùng Math.floor() mà không dùng Math.round()? \nTrả lời: Vì Math.random() * length có thể ra giá trị bằng length (nhưng cực hiếm). Quan trọng hơn, Math.floor đảm bảo phân phối xác suất đồng đều cho tất cả phần tử từ 0 đến length-1. Math.round sẽ khiến phần tử đầu và cuối có xác suất xuất hiện chỉ bằng một nửa các phần tử ở giữa.",
+    tests: [
+        { in: "click", exp: "body background changes" },
+        { in: "click", exp: "span text matches hex color" }
+    ],
+    funcName: "changeBackgroundColor"
+    },
+    spamFilter: {
+    title: "Regex Spam Filter",
+    desc: "Xây dựng bộ lọc tin nhắn rác dựa trên các mẫu biểu thức chính quy (Regex). Kiểm tra các từ khóa nhạy cảm như 'free money', 'stock alert', hay 'dear friend'.<br><br><b>Kỹ năng:</b> Regular Expressions, Array.some(), DOM Manipulation.",
+    starter: "const helpRegex = /please help/i;\nconst isSpam = (msg) => denyList.some(regex => regex.test(msg));",
+    answer: "const dearRegex = /(?:^|\s)d[e3][a@4]r\\sfr[i1|][e3]nd(?:$|\\s)/i;\nconst isSpam = (msg) => denyList.some((regex) => regex.test(msg));",
+    hint: "Sử dụng cờ <code>i</code> (case-insensitive) để không phân biệt chữ hoa chữ thường và <code>(?:...)</code> để tạo nhóm không ghi nhớ.",
+    explain: "1. <b>Regex Patterns:</b> Sử dụng các lớp ký tự như <code>[e3]</code> để bắt cả chữ 'e' và số '3' (tránh leetspeak).<br>2. <b>denyList.some():</b> Kiểm tra xem chỉ cần 1 mẫu Regex trong danh sách khớp với tin nhắn là đánh dấu Spam ngay.<br>3. <b>Anchor (^ và $):</b> Đảm bảo từ khóa khớp ở đầu dòng, cuối dòng hoặc được bao quanh bởi khoảng trắng.",
+    interview: "Câu hỏi: Tại sao Regex lại quan trọng trong bảo mật (Security)? \nTrả lời: Regex giúp lọc các ký tự nguy hiểm trong form input, ngăn chặn các cuộc tấn công script hoặc SQL Injection trước khi chúng chạm tới Database. Nó cũng dùng để soi tìm các dấu hiệu xâm nhập trong tệp nhật ký (logs).",
+    tests: [
+        { in: "'free mon3y'", exp: "Spam detected" },
+        { in: "'hello friend'", exp: "Not spam" }
+    ],
+    funcName: "isSpam"
+    },
+    reactProfiles: {
+    title: "React Component Mapping",
+    desc: "Xây dựng hệ thống hiển thị hồ sơ (Profiles) bằng React. Sử dụng Props để truyền dữ liệu và hàm .map() để render danh sách động.<br><br><b>Kỹ năng:</b> React Functional Components, JSX, Props, Mapping Data.",
+    starter: "export function Card({ name, title, bio }) { ... }",
+    answer: "profiles.map((profile) => (\n  <Card key={profile.id} {...profile} />\n))",
+    hint: "Đừng quên thuộc tính <code>key</code> khi render danh sách trong React để tối ưu hiệu suất và tránh lỗi cảnh báo.",
+    explain: "1. <b>Components:</b> Tách giao diện thành các phần nhỏ (Card) giúp dễ bảo trì.<br>2. <b>Props:</b> Cơ chế truyền dữ liệu từ cha (App) xuống con (Card).<br>3. <b>Keys:</b> Giúp React xác định phần tử nào thay đổi, thêm hoặc xóa trong danh sách.",
+    interview: "Câu hỏi: Tại sao cần thuộc tính 'key' trong React map()? \nTrả lời: Key giúp React nhận diện các phần tử duy nhất trong Virtual DOM. Nếu không có key, khi danh sách thay đổi, React sẽ phải render lại toàn bộ thay vì chỉ cập nhật phần tử bị thay đổi, gây giảm hiệu năng.",
+    tests: [
+        { in: "profiles array", exp: "3 Card components rendered" },
+        { in: "props change", exp: "UI updates immediately" }
+    ],
+    funcName: "App"
+    },
+    reactMoodBoard: {
+    title: "React Inline Styling & Props",
+    desc: "Xây dựng một Mood Board (Bảng tâm trạng) hiển thị hình ảnh và màu sắc động. Sử dụng đối tượng Style trong React để thay đổi nền dựa trên dữ liệu đầu vào.<br><br><b>Kỹ năng:</b> React Props, Dynamic Inline Styling, Destructuring.",
+    starter: "export function MoodBoardItem({ color, image, description }) { ... }",
+    answer: "style={{ backgroundColor: color }}",
+    hint: "Trong React, thuộc tính <code>style</code> nhận một đối tượng (object), vì vậy bạn cần dùng hai cặp ngoặc nhọn: <code>{{ ... }}</code>.",
+    explain: "1. <b>Dynamic Styling:</b> Việc truyền biến <code>color</code> vào <code>backgroundColor</code> cho phép mỗi thẻ có một màu nền riêng biệt mà không cần viết nhiều lớp CSS.<br>2. <b>Props Mapping:</b> Dữ liệu hình ảnh và mô tả được truyền từ cha xuống con giúp đồng bộ hóa nội dung.<br>3. <b>Alt Text:</b> Luôn sử dụng <code>description</code> cho thuộc tính <code>alt</code> của ảnh để đảm bảo tính Accessibility (A11y).",
+    interview: "Câu hỏi: Sự khác biệt giữa class trong HTML và React là gì? \nTrả lời: Trong React (JSX), chúng ta dùng 'className' thay vì 'class' vì 'class' là một từ khóa dự phòng trong JavaScript. Tương tự, style trong JSX là một object thay vì một chuỗi văn bản.",
+    tests: [
+        { in: "color='#f4a261'", exp: "Background changed to sandy orange" },
+        { in: "image source", exp: "Image rendered with correct description" }
+    ],
+    funcName: "MoodBoard"
+}
+    // Bạn có thể thêm các bài khác vào đây...
+};
+
+const quizData = [
+    { q: "Iteration là quá trình gì?", a: ["Kết nối phần cứng", "Lặp lại một tập hợp các lệnh", "Viết code sạch", "Tối ưu bộ nhớ"], c: 1 },
+    { q: "Vòng lặp nào chạy trước khi check điều kiện?", a: ["while", "for", "do...while", "for...of"], c: 2 },
+    { q: "Câu lệnh nào thoát khỏi vòng lặp ngay lập tức?", a: ["continue", "break", "return", "exit"], c: 1 },
+    { q: "for...in dùng để lặp qua cái gì?", a: ["Giá trị mảng", "Key của Object", "Tên hàm", "Số thứ tự"], c: 1 },
+    { q: "Sự khác biệt giữa '==' và '===' là gì?", a: ["Không có sự khác biệt", "== so sánh giá trị, === so sánh cả giá trị và kiểu dữ liệu", "=== chỉ dùng cho số", "== nhanh hơn === "], c: 1 },
+    { q: "Kết quả của: typeof [] là gì?", a: ["array", "list", "object", "undefined"], c: 2 },
+    { q: "Destructuring là gì trong ES6?", a: ["Xóa đối tượng", "Phá hủy mảng", "Trích xuất dữ liệu từ mảng/đối tượng vào các biến riêng biệt", "Gộp các file JS"], c: 2 },
+    { q: "Spread operator (...) dùng để làm gì?", a: ["Xóa phần tử", "Sao chép hoặc gộp mảng/đối tượng", "Tăng tốc độ vòng lặp", "Khai báo hàm"], c: 1 },
+    { q: "Template Literals sử dụng ký tự nào?", a: ["Dấu ngoặc kép ( \" )", "Dấu ngoặc đơn ( ' )", "Dấu backtick ( ` )", "Dấu ngoặc nhọn ( { )"], c: 2 },
+    { q: "Callback function là gì?", a: ["Hàm luôn chạy đầu tiên", "Hàm được truyền vào hàm khác làm tham số và được gọi lại sau", "Hàm chỉ dùng trong vòng lặp", "Hàm không thể truyền tham số"], c: 1 },
+    { q: "forEach() dùng để làm gì?", a: ["Tạo mảng mới", "Lọc phần tử", "Lặp qua mảng và thực hiện hành động trên từng phần tử", "Tính tổng mảng"], c: 2 },
+    { q: "map() khác forEach ở điểm nào?", a: ["map() không dùng callback", "map() trả về mảng mới", "forEach trả về mảng mới", "map() không lặp qua mảng"], c: 1 },
+    { q: "filter() dùng để làm gì?", a: ["Biến đổi phần tử", "Sắp xếp mảng", "Lọc các phần tử thỏa mãn điều kiện", "Gộp mảng"], c: 2 },
+    { q: "reduce() dùng để làm gì?", a: ["Xóa phần tử", "Biến mảng thành 1 giá trị duy nhất", "Lọc mảng", "Sắp xếp mảng"], c: 1 },
+    { q: "Higher Order Function là gì?", a: ["Hàm chạy nhanh hơn", "Hàm trong class", "Hàm nhận hàm khác làm tham số hoặc trả về hàm", "Hàm không tham số"], c: 2 },
+    { q: "Method chaining là gì?", a: ["Gọi nhiều hàm liên tiếp trên cùng object", "Gọi nhiều file JS", "Chỉ dùng với array", "Không dùng với string"], c: 0 },
+    { q: "sort() mặc định so sánh theo gì?", a: ["Số học", "Độ dài", "Chuỗi UTF-16", "Thứ tự index"], c: 2 },
+    { q: "Compare function trong sort(a, b) trả về gì?", a: ["true/false", "string", "số âm, dương hoặc 0", "array"], c: 2 },
+    { q: "every() trả về true khi nào?", a: ["Có ít nhất 1 phần tử đúng", "Tất cả phần tử đúng điều kiện", "Mảng rỗng", "Luôn trả về true"], c: 1 },
+    { q: "some() trả về true khi nào?", a: ["Tất cả đúng", "Không có phần tử nào đúng", "Có ít nhất 1 phần tử đúng", "Mảng trống"], c: 2 },
+
+    // --- 20 câu phỏng vấn "Bẫy Interview" mới (Câu 12 - 31) ---
+    { q: "Khẳng định nào SAI về Higher-order functions?", a: ["Làm code dễ đọc hơn", "Có thể gây phức tạp khi mới tiếp cận", "Tất cả hàm trong JS đều là higher-order", "map/filter/reduce là ví dụ điển hình"], c: 2 },
+    { q: "Factory function là gì?", a: ["Hàm tạo biến mới", "Hàm trả về một hàm mới dựa trên tham số", "Hàm chỉ làm việc với chuỗi", "Hàm tự viết comment"], c: 1 },
+    { q: "Kết quả: const arr = [1,1]; let s = 0; arr.forEach(n => s+=n); arr.map(n => s+=n);", a: ["undefined và [1,2]", "undefined và [3,4]", "2 và [3,4]", "0 và [1,2]"], c: 1 },
+    { q: "Lệnh [, undefined, 'a', {b:1}].sort() trả về gì ở vị trí cuối?", a: ["undefined", "{b:1}", "empty", "'a'"], c: 0 },
+    { q: "Mô tả chuẩn nhất về Callback?", a: ["Hàm chạy ngay khi khai báo", "Hàm truyền vào hàm khác làm đối số để thực thi sau đó", "Hàm có context 'this' cụ thể", "Hàm trả về một hàm khác"], c: 1 },
+    { q: "Kết quả của reduce() phụ thuộc vào điều gì?", a: ["Chỉ phụ thuộc mảng", "Chỉ phụ thuộc callback", "Giá trị khởi tạo và logic callback", "Độ dài của mảng"], c: 2 },
+    { q: "sort() không có callback xử lý số [10, 2, 200] thế nào?", a: ["Sắp xếp số tăng dần", "Sắp xếp theo UTF-16 (10, 2, 200)", "Sắp xếp theo UTF-16 (10, 200, 2)", "Báo lỗi"], c: 2 },
+    { q: "Mục đích của some() là gì?", a: ["Kiểm tra xem CÓ ÍT NHẤT 1 phần tử thỏa mãn không", "Lặp không trả kết quả", "Gộp mảng", "Tạo mảng mới"], c: 0 },
+    { q: "Ví dụ nào là Method Chaining hợp lệ?", a: ["str.trim().toLowerCase()", "console.log('A')", "Math.random()", "arr.push(1).pop()"], c: 0 },
+    { q: "Output: [2, 4].forEach(n => console.log(n % 2))?", a: ["2 4", "1 1", "0 0", "null"], c: 2 },
+    { q: "Lợi ích chính của Method Chaining?", a: ["Tăng tốc độ chạy", "Dễ debug hơn", "Giảm bộ nhớ", "Code ngắn gọn và dễ đọc hơn"], c: 3 },
+    { q: "Làm sao để sort mảng Object theo thuộc tính?", a: ["Chuyển sang chuỗi", "Dùng compare function so sánh thuộc tính", "Dùng reverse()", "Không thể sort"], c: 1 },
+    { q: "Cách tốt nhất để debug một chuỗi Chaining dài?", a: ["Tách thành các bước nhỏ", "Chỉ dùng hàm build-in", "Dùng ít phương thức", "Xóa bớt logic"], c: 0 },
+    { q: "Nhược điểm của lạm dụng Method Chaining?", a: ["Chạy chậm", "File nặng", "Khó debug", "Không thể comment"], c: 2 },
+    { q: "Hàm nào kiểm tra TẤT CẢ phần tử là String?", a: ["filter()", "every()", "some()", "find()"], c: 1 },
+    { q: "Nếu filter() mảng Object rồi sửa thuộc tính ở mảng mới, mảng gốc có đổi không?", a: ["Có, vì chung tham chiếu (reference)", "Không, vì filter tạo mảng mới", "Chỉ đổi nếu dùng var", "Không bao giờ đổi"], c: 0 },
+    { q: "Kết quả: ['apple', 'kiwi'].filter(w => w.length <= 4)?", a: ["['apple']", "['kiwi']", "[]", "['apple', 'kiwi']"], c: 1 },
+    { q: "Mục đích của Initial Value trong reduce()?", a: ["Định nghĩa kiểu trả về", "Set độ dài mảng", "Giá trị bắt đầu cho accumulator", "Giới hạn vòng lặp"], c: 2 },
+    { q: "Có thể dùng trực tiếp .map() trên Object {a:1} không?", a: ["Có", "Chỉ khi thuộc tính là số", "Không, nó chỉ dành cho Array", "Tùy phiên bản JS"], c: 2 },
+    { q: "Mục đích chính của map() là gì?", a: ["Lọc mảng", "Sắp xếp mảng", "Tìm index", "Tạo mảng mới từ kết quả thực thi hàm trên từng phần tử"], c: 3 },
+    { q: "Attribute nào báo trạng thái mở/đóng (expanded/collapsed) của một control?", a: ["aria-controlled", "aria-controls", "aria-expands", "aria-expanded"], c: 3 },
+    { q: "Bộ đôi attribute nào tạo liên kết điều khiển giữa nút bấm và phần tử bị nó tác động?", a: ["aria-controls và aria-label", "aria-live và aria-owns", "aria-controls và aria-owns", "aria-labelledby và aria-owns"], c: 2 },
+    { q: "Attribute nào tạo ra 'Live Region' để thông báo thay đổi nội dung động cho Screen Reader?", a: ["aria-live-region", "aria-live", "aria-live-regions", "aria-lives"], c: 1 },
+    { q: "Cách nào đúng để báo hiệu một phần tử bị disabled CHỈ đối với Screen Reader?", a: ["aria-disables='true'", "aria-disable='true'", "aria-disabled='true'", "aria-disabling='true'"], c: 2 },
+    { q: "Giá trị hợp lệ của aria-expanded là gì?", a: ["set", "allow", "expand", "true/false"], c: 3 },
+    { q: "Attribute nào tạo mối quan hệ lập trình (programmatic relationship) giữa bộ điều khiển và phần tử bị nó ảnh hưởng?", a: ["aria-set", "aria-expanded", "aria-region", "aria-controls"], c: 3 },
+    { q: "Trường hợp nào KHÔNG nên dùng Live Regions (aria-live)?", a: ["Thông báo lỗi sau khi submit", "Cập nhật ticker/countdown", "Thông báo xác nhận (confirmation dialog) trước khi hành động", "Cập nhật trạng thái loading"], c: 2 },
+    { q: "Cách đúng để đánh dấu một Tab đang được chọn (active) trong tablist?", a: ["aria-select='true'", "aria-selected='true'", "aria-selecting='true'", "aria-selects='true'"], c: 1 },
+    { q: "Giá trị nào sau đây KHÔNG hợp lệ cho aria-live?", a: ["polite", "off", "on", "assertive"], c: 2 },
+    { q: "Trong aria-live, giá trị nào có mức độ ưu tiên cao nhất, có thể ngắt lời Screen Reader?", a: ["assertive", "immediate", "now", "urgent"], c: 0 },
+    { q: "Lỗi thiếu dấu phẩy (comma) hoặc dấu ngoặc (bracket) thuộc loại lỗi nào?", a: ["TypeError", "ReferenceError", "SyntaxError", "RangeError"], c: 2 },
+    { q: "Khi bạn gọi một biến chưa được khai báo, trình duyệt sẽ báo lỗi gì?", a: ["TypeError", "ReferenceError", "SyntaxError", "RangeError"], c: 1 },
+    { q: "Lỗi xảy ra khi bạn cố gắng gọi một phương thức không tồn tại trên một kiểu dữ liệu (ví dụ dùng .map() cho Object)?", a: ["TypeError", "ReferenceError", "SyntaxError", "RangeError"], c: 0 },
+    { q: "Lỗi nào xảy ra khi một giá trị vượt quá giới hạn cho phép (ví dụ gán độ dài mảng là số âm)?", a: ["TypeError", "ReferenceError", "SyntaxError", "RangeError"], c: 3 },
+    { q: "Mục đích chính của cấu trúc try...catch là gì?", a: ["Để code chạy nhanh hơn", "Để khai báo biến", "Để xử lý lỗi một cách an toàn mà không làm sập chương trình", "Để lặp qua mảng"], c: 2 },
+    { q: "Từ khóa nào dùng để chủ động tạo (ném) ra một lỗi tùy chỉnh?", a: ["throw", "catch", "finally", "error"], c: 0 },
+    { q: "Câu lệnh nào dùng để tạm dừng thực thi code tại một dòng cụ thể để kiểm tra trong DevTools?", a: ["stop", "debugger", "pause", "break"], c: 1 },
+    { q: "Phương thức nào của console giúp hiển thị dữ liệu dạng mảng hoặc đối tượng dưới dạng bảng đẹp mắt?", a: ["console.log()", "console.dir()", "console.table()", "console.warn()"], c: 2 },
+    { q: "Lỗi ReferenceError xảy ra khi nào?", a: ["Dùng sai kiểu dữ liệu", "Dùng biến trước khi khai báo hoặc không tồn tại", "Sai cú pháp", "Lỗi logic"], c: 1 },
+    { q: "Câu lệnh nào dùng để tạm dừng thực thi code để kiểm tra biến tại dòng đó?", a: ["console.log()", "alert()", "debugger", "try...catch"], c: 2 },
+    { q: "Phương thức console nào hiển thị dữ liệu dạng bảng (table)?", a: ["console.error()", "console.warn()", "console.log()", "console.table()"], c: 3 },
+    { q: "Tab nào trong Chrome DevTools dùng để kiểm tra các yêu cầu API (Network requests)?", a: ["Console", "Sources", "Network", "Application"], c: 2 },
+    { q: "Cú pháp chuẩn của try...catch là gì?", a: ["try { } stack(catch) { }", "try { } else { }", "try { } error { }", "try { } catch(error) { }"], c: 3 },
+    { q: "Ví dụ nào là một SyntaxError?", a: ["Dùng biến trước khi khai báo", "Thiếu dấu phẩy giữa các phần tử mảng", "Dùng biến ngoài phạm vi", "Truy cập property của undefined"], c: 1 },
+    { q: "Mục đích của Breakpoints trong gỡ lỗi là gì?", a: ["In tin nhắn ra console", "Tự động sửa lỗi", "Tạm dừng thực thi tại một điểm cụ thể", "Ngăn code không chạy"], c: 2 },
+    { q: "Điều gì xảy ra khi câu lệnh 'throw' được thực thi?", a: ["Chỉ log lỗi ra console", "Một ngoại lệ được tạo ra và nhảy vào khối catch (nếu có)", "Tạm dừng code giống debugger", "Chương trình dừng ngay lập tức bất chấp tất cả"], c: 1 },
+    { q: "Phương thức nào dùng để kiểm tra giá trị của biến hoặc biểu thức khi đang chạy?", a: ["console.error()", "inspect()", "console.log()", "trace()"], c: 2 },
+    { q: "Đoạn code: 'console.log(a); let a = 5;' sẽ gây ra lỗi gì?", a: ["Stack overflow", "SyntaxError", "ReferenceError", "FunctionError"], c: 2 },
+    { q: "Công cụ nào dùng để chạy code từng dòng (step-by-step) trong DevTools?", a: ["console.log()", "throw", "Breakpoints", "alert()"], c: 2 },
+    { q: "Lỗi nào xảy ra khi truy cập thuộc tính của 'undefined'?", a: ["RangeError", "LogicalError", "TypeError", "SyntaxError"], c: 2 },
+    { q: "Khối 'finally' trong try...catch có tác dụng gì?", a: ["Luôn thực thi dù có lỗi hay không", "Chỉ chạy khi có lỗi", "Chỉ chạy khi thành công", "Dừng chương trình ngay lập tức"], c: 0 },
+    { q: "Lệnh 'arr.length = -1' sẽ gây ra lỗi gì?", a: ["Memory error", "SyntaxError", "Logic error", "RangeError"], c: 3 },
+    { q: "Câu lệnh 'debugger' sẽ bị trình duyệt bỏ qua (ignored) khi nào?", a: ["Khi code có lỗi", "Khi DevTools không được mở", "Khi dùng server thật", "Khi chạy trên mobile"], c: 1 },
+    { q: "Mục đích chính của 'Profiling' trong JavaScript là gì?", a: ["Viết unit test", "Chuyển code sang mã máy", "Xác định các điểm nghẽn về hiệu suất (bottlenecks)", "Xóa bộ nhớ đệm"], c: 2 },
+    { q: "'Watcher' trong DevTools dùng để làm gì?", a: ["Theo dõi giá trị của các biến/biểu thức realtime", "Xử lý ngoại lệ", "Dừng thực thi code", "Log lỗi tự động"], c: 0 },
+    { q: "Khi nào nên dùng console.error() thay vì console.log()?", a: ["Log thông tin trình duyệt", "Log các thông báo lỗi để dễ phân biệt", "Chỉ dùng khi debug trên server", "Hiển thị dạng bảng"], c: 1 },
+    { q: "Hàm dựng Error() dùng để làm gì?", a: ["Chạy code trong sandbox", "Dừng chương trình", "Tạo một đối tượng lỗi mới để có thể throw", "Log lỗi ra console"], c: 2 },
+    { q: "Phương thức console.dir() khác console.log() ở chỗ nào?", a: ["Tạo file log", "Hiển thị đối tượng dưới dạng cây thư mục phân cấp", "Lưu log thành file PDF", "Dùng để kiểm tra CPU"], c: 1 },
+    { q: "Trong Regex, ký hiệu nào dùng để khớp với đầu dòng của một chuỗi?", a: ["$", "*", "^", "+"], c: 2 },
+    { q: "Cờ (Flag) nào trong Regex giúp tìm kiếm không phân biệt chữ hoa chữ thường?", a: ["g", "m", "i", "s"], c: 2 },
+    { q: "Phương thức nào của Array kết hợp với Regex để kiểm tra xem CÓ ÍT NHẤT một phần tử khớp với mẫu hay không?", a: ["filter()", "some()", "every()", "map()"], c: 1 },
+    { q: "Tấn công XSS (Cross-Site Scripting) là gì?", a: ["Tấn công vào cơ sở dữ liệu", "Chèn mã độc JavaScript vào trang web để đánh cắp dữ liệu người dùng", "Làm sập server bằng traffic giả", "Đoán mật khẩu admin"], c: 1 },
+    { q: "Để ngăn chặn SQL Injection, lập trình viên nên làm gì?", a: ["Sử dụng Regex lọc input", "Dùng Prepared Statements", "Mã hóa mật khẩu", "Cả A và B đều đúng"], c: 3 },
+    { q: "Lệnh Linux nào dùng để thay đổi quyền truy cập (Permission) của một file?", a: ["chown", "ls -l", "chmod", "mkdir"], c: 2 },
+    { q: "Trong biểu thức /(?:^|\\s)free(?:$|\\s)/i, cụm (?:...) có ý nghĩa gì?", a: ["Bắt buộc phải có", "Non-capturing group (nhóm không ghi nhớ)", "Ghi nhớ giá trị để dùng lại", "Lỗi cú pháp"], c: 1 },
+    { q: "Cặp ký tự nào trong Regex đại diện cho 'bất kỳ chữ số nào' từ 0-9?", a: ["\\w", "\\s", "\\d", "\\b"], c: 2 },
+    { q: "Tại sao nên dùng 'key' khi render list trong React?", a: ["Để tạo ID cho HTML", "Giúp React xác định phần tử thay đổi để tối ưu render", "Để CSS dễ hơn", "Không bắt buộc"], c: 1 },
+    { q: "JavaScript Library (như React) thường có đặc điểm gì?", a: ["Cung cấp cấu trúc bắt buộc", "Chỉ dùng cho backend", "Tập trung giải quyết các tác vụ cụ thể như UI hoặc AJAX", "Không thể tái sử dụng code"], c: 2 },
+    { q: "Sự khác biệt lớn nhất giữa Framework và Library là gì?", a: ["Framework chỉ dùng cho CSS", "Framework cung cấp cấu trúc và quy tắc rõ ràng cho toàn bộ ứng dụng", "Framework không dùng JavaScript", "Library không có code"], c: 1 },
+    { q: "Single Page Application (SPA) là gì?", a: ["Tải lại trang liên tục", "Ứng dụng chỉ chạy server-side", "Tải 1 file HTML và cập nhật nội dung động bằng JS", "Ứng dụng không dùng HTML"], c: 2 },
+    { q: "Mục đích chính của React là gì?", a: ["Quản lý Database", "Xây dựng giao diện người dùng (UI)", "Tạo hệ điều hành", "Viết API backend"], c: 1 },
+    { q: "JSX trong React được hiểu là gì?", a: ["Một loại Database", "Extension cho phép viết HTML trong JavaScript", "Framework độc lập", "Ngôn ngữ backend"], c: 1 },
+    { q: "Props trong React đóng vai trò gì?", a: ["Lưu dữ liệu vào SQL", "Truyền dữ liệu từ component cha xuống con", "Cấu hình Server", "Thay thế CSS"], c: 1 },
+    { q: "Phương thức nào là chuẩn nhất để render một danh sách trong React?", a: ["Dùng vòng lặp for", "Dùng map() để tạo mảng JSX", "Dùng if-else", "Dùng lệnh renderList"], c: 1 },
+    { q: "Tại sao thuộc tính 'key' lại bắt buộc khi render list trong React?", a: ["Để tăng tốc wifi", "Để React nhận diện và cập nhật phần tử hiệu quả", "Để bắt lỗi cú pháp", "Để định dạng màu sắc"], c: 1 },
+    { q: "Cách viết Inline Style đúng trong React là gì?", a: ["style='color: red'", "Viết trong file .txt", "Dùng Object với các thuộc tính dạng camelCase", "Dùng thẻ <css>"], c: 2 },
+    { q: "Lệnh chuẩn để khởi tạo dự án React bằng Vite là gì?", a: ["npm start react", "npx create-react-app", "npm create vite@latest [tên-app] -- --template react", "install vite-react"], c: 2 },
+    { q: "Cách nào sau đây KHÔNG phải là phương thức render có điều kiện (conditional rendering) trong React?", a: ["Ternary operators", "Logical &&", "setTimeout", "if statements"], c: 2 },
+    { q: "Mục đích chính của 'key' prop khi render một danh sách trong React là gì?", a: ["Thêm event listener", "Áp dụng CSS duy nhất", "Làm nội dung văn bản", "Giúp React xác định các phần tử để render hiệu quả"], c: 3 },
+    { q: "Trong dự án React, các thư viện (packages) được cài đặt và lưu trữ ở đâu?", a: ["File package.json", "Thư mục src", "Thư mục người dùng máy tính", "Thư mục node_modules"], c: 3 },
+    { q: "Phát biểu nào sau đây là ĐÚNG về JSX?", a: ["Phải viết ở file riêng biệt", "Không thể dùng biểu thức JavaScript", "Không được khuyến khích dùng", "Cho phép viết mã giống HTML ngay trong JavaScript"], c: 3 },
+    { q: "Vấn đề phổ biến nhất mà các ứng dụng SPA thường gặp phải là gì?", a: ["Screen readers khó theo dõi nội dung cập nhật động", "Quản lý state không nhất quán", "Bộ nhớ đệm trình duyệt không ổn định", "Tốn tài nguyên server do render liên tục"], c: 0 },
+    { q: "Ứng dụng SPA cập nhật giao diện (view) như thế nào?", a: ["Chỉ cập nhật những phần cần thiết của trang", "Tải lại toàn bộ server", "Tải lại toàn bộ tài liệu HTML", "Chỉ dùng server-side rendering"], c: 0 },
+    { q: "Câu lệnh nào dùng để chạy dự án React ở chế độ phát triển (development)?", a: ["npm run dev", "npm run develop", "npm install", "npm run build"], c: 0 },
+    { q: "Phần tử JSX nào sau đây KHÔNG hợp lệ?", a: ["<img class='img'>", "<span>Hello</span>", "<button>Click</button>", "<div className='x'></div>"], c: 0 },
+    { q: "Phương thức mảng nào thường dùng để biến dữ liệu thành các phần tử JSX?", a: ["forEach()", "filter()", "map()", "reduce()"], c: 2 },
+    { q: "Cách tốt nhất để truyền 'key' prop trong React là gì?", a: ["Tạo ngẫu nhiên mỗi lần render", "Bỏ qua không dùng", "Dùng ID duy nhất và ổn định từ dữ liệu", "Dùng index của mảng trong mọi trường hợp"], c: 2 },
+    { q: "Lệnh nào dùng để cài đặt các thư viện được liệt kê trong package.json?", a: ["npm build", "npm run", "npm install", "npm update"], c: 2 },
+    { q: "Cách nào đúng để truyền một 'name' prop vào component con?", a: ["<Child props='name' />", "<Child name='Thanh' />", "<Child {'Thanh'} />", "<Child {props} />"], c: 1 },
+    { q: "Cách đúng để truyền nhiều props cùng lúc bằng spread operator là gì?", a: ["<Child spread={p} />", "<Child {...p} />", "<Child spreader={...p} />", "<Child p={name...} />"], c: 1 },
+    { q: "Các 'khối xây dựng' (building blocks) chính của React là gì?", a: ["Classes và Objects", "DOM Elements", "Reusable Components", "Functions"], c: 2 },
+    { q: "Cách viết inline style đúng trong React là gì?", a: ["style: {color: 'red'}", "style={{color: 'red'}}", "style={{color: red}}", "style='color: red'"], c: 1 },
+    { q: "Cách đúng để render có điều kiện một component bên trong JSX là gì?", a: ["Dùng câu lệnh if", "Dùng vòng lặp while", "Dùng ternary operator hoặc logical &&", "Khai báo component mới trong render"], c: 2 },
+    { q: "Từ khóa nào dùng để đưa một component từ file khác vào file hiện tại?", a: ["require", "add", "include", "import"], c: 3 },
+    { q: "Ý nghĩa đầy đủ của từ viết tắt SPA là gì?", a: ["Selective Page Applications", "Static Progressive Apps", "Single-page Applications", "Server Page Architectures"], c: 2 },
+    { q: "Phần mở rộng cú pháp nào được dùng để mô tả UI trong React?", a: ["ReactML", "TSC", "JSX", "HTML+"], c: 2 }
+];
+
+// --- LOGIC APP ---
+let editor = CodeMirror.fromTextArea(document.getElementById("code-editor"), {
+    mode: "javascript", theme: "dracula", lineNumbers: true, autoCloseBrackets: true
+});
+let currentLab = 'longest';
+
+function switchTab(type, key) {
+    document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+    event.target.classList.add('active');
+
+    if(type === 'coding') {
+        document.getElementById('coding-section').style.display = 'flex';
+        document.getElementById('quiz-container').style.display = 'none';
+        currentLab = key;
+        const lab = labs[key];
+        document.getElementById('current-title').innerText = lab.title;
+        document.getElementById('problem-desc').innerHTML = lab.desc;
+        editor.setValue(lab.starter);
+        document.getElementById('terminal').innerHTML = "> Ready to code...";
+    } else {
+        document.getElementById('coding-section').style.display = 'none';
+        document.getElementById('quiz-container').style.display = 'block';
+        renderQuiz();
+    }
+}
+
+function runTests() {
+    const userCode = editor.getValue();
+    const lab = labs[currentLab];
+    const term = document.getElementById('terminal');
+    term.innerHTML = "> Đang kiểm tra...<br>";
+
+    try {
+        // Tạo biến contacts giả lập cho bài Profile
+        const contacts = [
+            { firstName: "Akira", lastName: "Laine", number: "0543236543", likes: ["Pizza"] },
+            { firstName: "Kristian", lastName: "Vos", number: "unknown", likes: ["Foxes"] }
+        ];
+
+        eval(userCode);
+        const userFunc = window[lab.funcName];
+        
+        lab.tests.forEach((t, i) => {
+            const res = Array.isArray(t.in) ? userFunc(...t.in) : userFunc(t.in);
+            const passed = JSON.stringify(res) === JSON.stringify(t.exp);
+            term.innerHTML += `${passed ? '✅' : '❌'} Test ${i+1}: Result ${JSON.stringify(res)} ${passed ? '' : '(Cần: '+JSON.stringify(t.exp)+')'}<br>`;
+        });
+    } catch (e) {
+        term.innerHTML += `<span style="color:var(--danger)">Lỗi: ${e.message}</span>`;
+    }
+}
+
+function showHint() {
+    alert("Gợi ý: " + labs[currentLab].hint);
+}
+
+// Modal Logic
+function openModal() {
+    const lab = labs[currentLab];
+    document.getElementById('modal-code').innerText = lab.answer;
+    document.getElementById('modal-explain').innerHTML = lab.explain;
+    document.getElementById('modal-interview').innerText = lab.interview;
+    document.getElementById('solveModal').style.display = "block";
+}
+function closeModal() { document.getElementById('solveModal').style.display = "none"; }
+
+// Quiz Logic
+function renderQuiz() {
+    const container = document.getElementById('quiz-content');
+    container.innerHTML = quizData.map((q, i) => `
+        <div class="quiz-card">
+            <p><b>${i+1}. ${q.q}</b></p>
+            ${q.a.map((opt, j) => `<div class="option" onclick="checkQuiz(${i}, ${j}, this)">${opt}</div>`).join('')}
+        </div>
+    `).join('');
+}
+function checkQuiz(qIdx, aIdx, el) {
+    if(aIdx === quizData[qIdx].c) el.classList.add('correct');
+    else el.classList.add('wrong');
+}
+
+// Khởi tạo
+switchTab('coding', 'longest');
+</script>
+</body>
+</html>
